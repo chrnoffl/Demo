@@ -66,8 +66,8 @@
     // -----------------------------
 
     async function loadImages() {
-      // Ask Google Drive for all files inside the specific folder
-      const url = `https://www.googleapis.com/drive/v3/files?q='${FOLDER_ID}'+in+parents&fields=files(id,name,mimeType)&key=${API_KEY}`;
+      // 1. We added 'thumbnailLink' and 'webContentLink' to the requested fields
+      const url = `https://www.googleapis.com/drive/v3/files?q='${FOLDER_ID}'+in+parents&fields=files(id,name,mimeType,thumbnailLink,webContentLink)&key=${API_KEY}`;
       
       try {
         const response = await fetch(url);
@@ -76,7 +76,7 @@
         const gallery = document.getElementById('gallery');
         gallery.innerHTML = ''; // Clear the loading text
 
-        // Filter out anything that isn't an image (like PDFs or Docs)
+        // Filter out anything that isn't an image
         const images = data.files.filter(file => file.mimeType.startsWith('image/'));
 
         if (images.length === 0) {
@@ -84,18 +84,22 @@
           return;
         }
 
-        // Loop through the images and create HTML cards for them
+        // Loop through the images and create HTML cards
         images.forEach(image => {
-          // Google Drive's secret URLs for viewing and downloading
-          const viewUrl = `https://drive.google.com/uc?export=view&id=${image.id}`;
-          const downloadUrl = `https://drive.google.com/uc?export=download&id=${image.id}`;
+          
+          // 2. High-Fidelity Tweak: Google's default thumbnails are small (ending in =s220).
+          // We swap that to =s1080 to ensure the gallery images are sharp and high-resolution.
+          const highResImageUrl = image.thumbnailLink.replace(/=s\d+$/, '=s1080');
+          
+          // 3. Use the official API download link instead of constructing it manually
+          const downloadUrl = image.webContentLink;
 
           const card = document.createElement('div');
           card.className = 'card';
           card.innerHTML = `
-            <img src="${viewUrl}" alt="${image.name}" />
+            <img src="${highResImageUrl}" alt="${image.name}" />
             <p>${image.name}</p>
-            <a href="${downloadUrl}" class="download-btn">Download</a>
+            <a href="${downloadUrl}" class="download-btn" target="_blank">Download</a>
           `;
           gallery.appendChild(card);
         });
